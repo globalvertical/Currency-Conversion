@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>汇率换算工具 | 渠道报价转换</title>
+    <style>
+        :root {
+            --bg: #f5f7fa;
+            --card-bg: #ffffff;
+            --primary: #1a56db;
+            --primary-hover: #1e40af;
+            --text: #1e293b;
+            --text-secondary: #64748b;
+            --border: #e2e8f0;
+            --radius: 14px;
+            --shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+            --shadow-lg: 0 12px 28px rgba(0, 0, 0, 0.08);
+            --transition: 0.2s ease;
+            --accent-green: #059669;
+            --accent-blue: #2563eb;
+            --warning: #d97706;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #f0f4fd 0%, #f9fafb 100%);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 680px;
+            margin: 0 auto;
+        }
+
+        .main-card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            padding: 32px 28px 28px;
+            box-shadow: var(--shadow-lg);
+            border: 1px solid var(--border);
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .header h2 {
+            font-size: 1.45rem;
+            font-weight: 700;
+            color: var(--text);
+            letter-spacing: -0.02em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .admin-entry {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            background: #f1f5f9;
+            padding: 7px 16px;
+            border-radius: 30px;
+            transition: all var(--transition);
+            user-select: none;
+            border: 1px solid transparent;
+            font-weight: 500;
+        }
+        .admin-entry:hover {
+            background: #e2e8f0;
+            border-color: #cbd5e1;
+            color: #1e293b;
+        }
+        .logged-in-badge {
+            background: #dbeafe;
+            color: #1e40af;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            display: none;
+            align-items: center;
+            gap: 4px;
+        }
+        .logged-in-badge.show {
+            display: inline-flex;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        .input-group {
+            flex: 1;
+            min-width: 150px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .input-group label {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .input-group .unit {
+            font-weight: 400;
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+        }
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .input-wrapper input {
+            width: 100%;
+            padding: 14px 60px 14px 16px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            font-size: 1.05rem;
+            font-weight: 500;
+            transition: all var(--transition);
+            background: #fafbfc;
+            font-family: 'SF Mono', 'Monaco', 'Menlo', 'Consolas', monospace;
+            color: var(--text);
+            outline: none;
+        }
+        .input-wrapper input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(26, 86, 219, 0.08);
+            background: #fff;
+        }
+        .input-wrapper .suffix {
+            position: absolute;
+            right: 12px;
+            font-weight: 700;
+            color: #64748b;
+            font-size: 0.85rem;
+            pointer-events: none;
+            background: #f1f5f9;
+            padding: 4px 8px;
+            border-radius: 5px;
+            letter-spacing: 0.03em;
+        }
+
+        .results-panel {
+            background: #f8fafc;
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid var(--border);
+            min-height: 80px;
+            transition: all var(--transition);
+        }
+        .results-placeholder {
+            text-align: center;
+            color: #94a3b8;
+            padding: 24px 10px;
+            font-size: 0.9rem;
+        }
+        .result-block {
+            margin-bottom: 18px;
+            animation: fadeIn 0.3s ease;
+        }
+        .result-block:last-child {
+            margin-bottom: 0;
+        }
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .result-title {
+            font-weight: 700;
+            font-size: 0.95rem;
+            margin-bottom: 10px;
+            color: var(--text);
+            border-bottom: 1px dashed #e2e8f0;
+            padding-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .result-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 12px;
+            border-radius: 8px;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+            background: #fff;
+            border: 1px solid #f1f5f9;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .result-row .label {
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+        .result-row .value {
+            font-weight: 700;
+            color: var(--text);
+            font-family: 'SF Mono', 'Monaco', 'Menlo', monospace;
+            background: #f1f5f9;
+            padding: 3px 12px;
+            border-radius: 6px;
+            font-size: 0.95rem;
+        }
+        .highlight-value {
+            background: #dbeafe !important;
+            color: #1e40af !important;
+            font-weight: 700 !important;
+        }
+        .rmb-highlight {
+            background: #fef3c7 !important;
+            color: #92400e !important;
+            font-weight: 700 !important;
+        }
+        .small-note {
+            font-size: 0.7rem;
+            color: #94a3b8;
+            font-weight: 400;
+            margin-left: 4px;
+        }
+
+        /* 模态框 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            visibility: hidden;
+            opacity: 0;
+            transition: opacity 0.3s ease, visibility 0.3s;
+        }
+        .modal-overlay.active {
+            visibility: visible;
+            opacity: 1;
+        }
+        .modal {
+            background: #fff;
+            border-radius: 20px;
+            padding: 28px 24px;
+            width: 90%;
+            max-width: 520px;
+            box-shadow: 0 30px 50px rgba(0, 0, 0, 0.25);
+            max-height: 85vh;
+            overflow-y: auto;
+            position: relative;
+        }
+        .modal h3 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .close-modal {
+            position: absolute;
+            top: 14px;
+            right: 18px;
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #94a3b8;
+            padding: 6px;
+            border-radius: 50%;
+            width: 34px;
+            height: 34px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all var(--transition);
+        }
+        .close-modal:hover {
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+        .login-form {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .login-form input {
+            padding: 12px 16px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            width: 100%;
+            outline: none;
+            transition: border-color var(--transition);
+        }
+        .login-form input:focus {
+            border-color: var(--primary);
+        }
+        .btn {
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            border: none;
+            transition: all var(--transition);
+            letter-spacing: 0.02em;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .btn-primary {
+            background: var(--primary);
+            color: #fff;
+        }
+        .btn-primary:hover {
+            background: var(--primary-hover);
+            box-shadow: 0 6px 16px rgba(26, 86, 219, 0.3);
+        }
+        .btn-outline {
+            background: #fff;
+            color: var(--primary);
+            border: 1.5px solid #c7d2fe;
+        }
+        .btn-outline:hover {
+            background: #eef2ff;
+            border-color: var(--primary);
+        }
+        .btn-sm {
+            padding: 9px 16px;
+            font-size: 0.8rem;
+            border-radius: 7px;
+        }
+        .btn-danger-outline {
+            background: #fff;
+            color: #b45309;
+            border: 1.5px solid #fcd9b8;
+        }
+        .btn-danger-outline:hover {
+            background: #fffbeb;
+            border-color: #d97706;
+        }
+        .rate-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            margin: 12px 0;
+        }
+        .rate-table th {
+            text-align: left;
+            font-weight: 600;
+            color: #475569;
+            padding: 8px 6px;
+            border-bottom: 2px solid #e2e8f0;
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        .rate-table td {
+            padding: 8px 6px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .rate-table input {
+            width: 90px;
+            padding: 8px 10px;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            text-align: right;
+            font-family: 'SF Mono', 'Monaco', 'Consolas', monospace;
+            background: #fafbfc;
+            transition: 0.15s;
+            outline: none;
+        }
+        .rate-table input:focus {
+            border-color: var(--primary);
+            background: #fff;
+            box-shadow: 0 0 0 3px rgba(26, 86, 219, 0.06);
+        }
+        .section-label {
+            font-weight: 700;
+            color: #475569;
+            margin: 16px 0 4px;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .error-text {
+            color: #dc2626;
+            font-size: 0.8rem;
+            display: none;
+        }
+        .error-text.show {
+            display: block;
+        }
+        .admin-panel {
+            display: none;
+        }
+        .admin-panel.visible {
+            display: block;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(120px);
+            background: #1e293b;
+            color: #fff;
+            padding: 13px 26px;
+            border-radius: 30px;
+            font-weight: 500;
+            z-index: 2000;
+            transition: transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+            pointer-events: none;
+            font-size: 0.9rem;
+        }
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 主卡片 -->
+        <div class="main-card">
+            <div class="header">
+                <h2>💱 渠道报价转换</h2>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <span class="logged-in-badge" id="adminBadge">🔓 管理员已登录</span>
+                    <div class="admin-entry" id="adminEntryBtn" title="管理员汇率设置">
+                        <span>🔒</span> 汇率管理
+                    </div>
+                </div>
+            </div>
+
+            <!-- 输入区 -->
+            <div class="input-row">
+                <div class="input-group">
+                    <label>🇦🇺 渠道澳币报价 <span class="unit">(AUD)</span></label>
+                    <div class="input-wrapper">
+                        <input type="number" id="inputAud" placeholder="输入澳币金额" step="0.01" min="0">
+                        <span class="suffix">AUD</span>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label>🇺🇸 渠道美金报价 <span class="unit">(USD)</span></label>
+                    <div class="input-wrapper">
+                        <input type="number" id="inputUsd" placeholder="输入美金金额" step="0.01" min="0">
+                        <span class="suffix">USD</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 结果区 -->
+            <div class="results-panel" id="resultsPanel">
+                <div class="results-placeholder" id="placeholder">
+                    📋 请输入渠道外币报价，查看转换结果
+                </div>
+                <div id="resultsContent" style="display: none;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 管理员模态框 -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal">
+            <button class="close-modal" id="closeModalBtn">&times;</button>
+
+            <!-- 登录表单 -->
+            <div id="loginSection">
+                <h3>🔐 管理员登录</h3>
+                <div class="login-form">
+                    <input type="text" id="usernameInput" placeholder="用户名" autocomplete="off">
+                    <input type="password" id="passwordInput" placeholder="密码">
+                    <span class="error-text" id="loginError">用户名或密码错误</span>
+                    <button class="btn btn-primary" id="loginBtn">登 录</button>
+                </div>
+            </div>
+
+            <!-- 汇率管理面板 -->
+            <div class="admin-panel" id="adminPanel">
+                <h3>⚙️ 汇率设置面板</h3>
+                <div class="section-label">🏢 我司汇率 <span style="font-weight:400;font-size:0.75rem;color:#94a3b8;">(外币 → 人民币)</span></div>
+                <table class="rate-table">
+                    <thead><tr><th>渠道</th><th>汇率</th></tr></thead>
+                    <tbody>
+                        <tr><td>PayPal 美金</td><td><input type="number" id="rate_paypal_usd" step="0.0001" min="0.01" value="6.65"></td></tr>
+                        <tr><td>Payoneer 美金</td><td><input type="number" id="rate_payoneer_usd" step="0.0001" min="0.01" value="6.65"></td></tr>
+                        <tr><td>交行 USD</td><td><input type="number" id="rate_bocom_usd" step="0.0001" min="0.01" value="6.70"></td></tr>
+                        <tr><td>Payoneer 澳币</td><td><input type="number" id="rate_payoneer_aud" step="0.0001" min="0.01" value="4.67"></td></tr>
+                        <tr><td>交行 AUD</td><td><input type="number" id="rate_bocom_aud" step="0.0001" min="0.01" value="4.72"></td></tr>
+                    </tbody>
+                </table>
+                <div class="section-label">🌐 渠道汇率 <span style="font-weight:400;font-size:0.75rem;color:#94a3b8;">(买入价，外币 → 人民币)</span></div>
+                <table class="rate-table">
+                    <thead><tr><th>币种</th><th>汇率</th></tr></thead>
+                    <tbody>
+                        <tr><td>USD → RMB</td><td><input type="number" id="rate_channel_usd_buy" step="0.0001" min="0.01" value="6.75"></td></tr>
+                        <tr><td>AUD → RMB</td><td><input type="number" id="rate_channel_aud_buy" step="0.0001" min="0.01" value="4.85"></td></tr>
+                    </tbody>
+                </table>
+                <div style="display:flex; gap:10px; margin-top: 18px; flex-wrap:wrap;">
+                    <button class="btn btn-primary btn-sm" id="saveAdminBtn">💾 保存汇率</button>
+                    <button class="btn btn-outline btn-sm" id="resetAdminBtn">🔄 恢复默认</button>
+                    <button class="btn btn-danger-outline btn-sm" id="logoutBtn">🚪 退出管理</button>
+                </div>
+                <p style="font-size:0.7rem; color:#94a3b8; margin-top:10px;">修改后请点击"保存汇率"，数据将存储在本地浏览器。</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        (function() {
+            // ==================== 默认汇率 ====================
+            const DEFAULT_RATES = {
+                company: {
+                    paypal_usd: 6.65,
+                    payoneer_usd: 6.65,
+                    bocom_usd: 6.70,
+                    payoneer_aud: 4.67,
+                    bocom_aud: 4.72,
+                },
+                channel: {
+                    usd_to_rmb: 6.75,
+                    aud_to_rmb: 4.85,
+                },
+            };
+
+            const STORAGE_KEY = 'fx_rates_v4';
+            const ADMIN_USER = 'RAYMOND';
+            const ADMIN_PASS = 'RAYMOND';
+
+            // ==================== DOM 元素 ====================
+            const inputAud = document.getElementById('inputAud');
+            const inputUsd = document.getElementById('inputUsd');
+            const placeholder = document.getElementById('placeholder');
+            const resultsContent = document.getElementById('resultsContent');
+            const modalOverlay = document.getElementById('modalOverlay');
+            const closeModalBtn = document.getElementById('closeModalBtn');
+            const loginSection = document.getElementById('loginSection');
+            const adminPanel = document.getElementById('adminPanel');
+            const loginError = document.getElementById('loginError');
+            const adminBadge = document.getElementById('adminBadge');
+            const adminEntryBtn = document.getElementById('adminEntryBtn');
+            const toast = document.getElementById('toast');
+
+            // 汇率输入框
+            const rateInputEls = {
+                paypal_usd: document.getElementById('rate_paypal_usd'),
+                payoneer_usd: document.getElementById('rate_payoneer_usd'),
+                bocom_usd: document.getElementById('rate_bocom_usd'),
+                payoneer_aud: document.getElementById('rate_payoneer_aud'),
+                bocom_aud: document.getElementById('rate_bocom_aud'),
+                channel_usd: document.getElementById('rate_channel_usd_buy'),
+                channel_aud: document.getElementById('rate_channel_aud_buy'),
+            };
+
+            let isAdminLoggedIn = false;
+
+            // ==================== 获取当前汇率 ====================
+            function getRates() {
+                const rates = {
+                    company: {},
+                    channel: {},
+                };
+                // 我司汇率
+                rates.company.paypal_usd = parseFloat(rateInputEls.paypal_usd.value) || DEFAULT_RATES.company.paypal_usd;
+                rates.company.payoneer_usd = parseFloat(rateInputEls.payoneer_usd.value) || DEFAULT_RATES.company
+                .payoneer_usd;
+                rates.company.bocom_usd = parseFloat(rateInputEls.bocom_usd.value) || DEFAULT_RATES.company.bocom_usd;
+                rates.company.payoneer_aud = parseFloat(rateInputEls.payoneer_aud.value) || DEFAULT_RATES.company.payoneer_aud;
+                rates.company.bocom_aud = parseFloat(rateInputEls.bocom_aud.value) || DEFAULT_RATES.company.bocom_aud;
+                // 渠道汇率
+                rates.channel.usd_to_rmb = parseFloat(rateInputEls.channel_usd.value) || DEFAULT_RATES.channel.usd_to_rmb;
+                rates.channel.aud_to_rmb = parseFloat(rateInputEls.channel_aud.value) || DEFAULT_RATES.channel.aud_to_rmb;
+
+                // 确保所有值都为正数
+                for (const cat of ['company', 'channel']) {
+                    for (const key in rates[cat]) {
+                        if (rates[cat][key] <= 0) rates[cat][key] = DEFAULT_RATES[cat][key];
+                    }
+                }
+                return rates;
+            }
+
+            // ==================== 设置汇率输入框值 ====================
+            function setRates(rates) {
+                if (rates.company) {
+                    rateInputEls.paypal_usd.value = rates.company.paypal_usd ?? DEFAULT_RATES.company.paypal_usd;
+                    rateInputEls.payoneer_usd.value = rates.company.payoneer_usd ?? DEFAULT_RATES.company.payoneer_usd;
+                    rateInputEls.bocom_usd.value = rates.company.bocom_usd ?? DEFAULT_RATES.company.bocom_usd;
+                    rateInputEls.payoneer_aud.value = rates.company.payoneer_aud ?? DEFAULT_RATES.company.payoneer_aud;
+                    rateInputEls.bocom_aud.value = rates.company.bocom_aud ?? DEFAULT_RATES.company.bocom_aud;
+                }
+                if (rates.channel) {
+                    rateInputEls.channel_usd.value = rates.channel.usd_to_rmb ?? DEFAULT_RATES.channel.usd_to_rmb;
+                    rateInputEls.channel_aud.value = rates.channel.aud_to_rmb ?? DEFAULT_RATES.channel.aud_to_rmb;
+                }
+            }
+
+            // ==================== 本地存储 ====================
+            function loadStoredRates() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (raw) {
+                        const data = JSON.parse(raw);
+                        if (data && data.company && data.channel) {
+                            setRates(data);
+                            return;
+                        }
+                    }
+                } catch (e) {
+                    console.warn('读取存储汇率失败');
+                }
+                setRates(DEFAULT_RATES);
+            }
+
+            function saveRatesToStorage() {
+                const rates = getRates();
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(rates));
+                showToast('💾 汇率已保存');
+            }
+
+            // ==================== 核心计算与渲染 ====================
+            function formatNum(num) {
+                if (isNaN(num) || !isFinite(num)) return '0.00';
+                return num.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+            }
+
+            function performCalculation() {
+                const audRaw = inputAud.value.trim();
+                const usdRaw = inputUsd.value.trim();
+                const audVal = parseFloat(audRaw);
+                const usdVal = parseFloat(usdRaw);
+                const hasAud = !isNaN(audVal) && audVal > 0;
+                const hasUsd = !isNaN(usdVal) && usdVal > 0;
+
+                // 无有效输入时显示占位
+                if (!hasAud && !hasUsd) {
+                    placeholder.style.display = 'block';
+                    resultsContent.style.display = 'none';
+                    return;
+                }
+
+                placeholder.style.display = 'none';
+                resultsContent.style.display = 'block';
+
+                const rates = getRates();
+                let html = '';
+
+                // ---- 澳币计算 ----
+                if (hasAud) {
+                    const rmbFromAud = audVal * rates.channel.aud_to_rmb;
+                    const myPayoneerAud = rmbFromAud / rates.company.payoneer_aud;
+                    const myBocomAud = rmbFromAud / rates.company.bocom_aud;
+
+                    html += `
+                    <div class="result-block">
+                        <div class="result-title">🇦🇺 澳币报价：${formatNum(audVal)} AUD</div>
+                        <div class="result-row">
+                            <span class="label">💴 对应人民币金额</span>
+                            <span class="value rmb-highlight">¥ ${formatNum(rmbFromAud)}</span>
+                            <span class="small-note">(AUD × 渠道汇率 ${rates.channel.aud_to_rmb.toFixed(4)})</span>
+                        </div>
+                        <div class="result-row">
+                            <span class="label">🏷️ 我司 Payoneer 澳币</span>
+                            <span class="value">${formatNum(myPayoneerAud)} AUD</span>
+                            <span class="small-note">(¥${formatNum(rmbFromAud)} ÷ ${rates.company.payoneer_aud.toFixed(4)})</span>
+                        </div>
+                        <div class="result-row">
+                            <span class="label">🏦 我司 交行 AUD</span>
+                            <span class="value">${formatNum(myBocomAud)} AUD</span>
+                            <span class="small-note">(¥${formatNum(rmbFromAud)} ÷ ${rates.company.bocom_aud.toFixed(4)})</span>
+                        </div>
+                    </div>`;
+                }
+
+                // ---- 美金计算 ----
+                if (hasUsd) {
+                    const rmbFromUsd = usdVal * rates.channel.usd_to_rmb;
+                    const myPaypalUsd = rmbFromUsd / rates.company.paypal_usd;
+                    const myPayoneerUsd = rmbFromUsd / rates.company.payoneer_usd;
+                    const myBocomUsd = rmbFromUsd / rates.company.bocom_usd;
+
+                    html += `
+                    <div class="result-block">
+                        <div class="result-title">🇺🇸 美金报价：${formatNum(usdVal)} USD</div>
+                        <div class="result-row">
+                            <span class="label">💴 对应人民币金额</span>
+                            <span class="value rmb-highlight">¥ ${formatNum(rmbFromUsd)}</span>
+                            <span class="small-note">(USD × 渠道汇率 ${rates.channel.usd_to_rmb.toFixed(4)})</span>
+                        </div>
+                        <div class="result-row">
+                            <span class="label">🔵 我司 PayPal 美金</span>
+                            <span class="value">${formatNum(myPaypalUsd)} USD</span>
+                            <span class="small-note">(¥${formatNum(rmbFromUsd)} ÷ ${rates.company.paypal_usd.toFixed(4)})</span>
+                        </div>
+                        <div class="result-row">
+                            <span class="label">🟠 我司 Payoneer 美金</span>
+                            <span class="value">${formatNum(myPayoneerUsd)} USD</span>
+                            <span class="small-note">(¥${formatNum(rmbFromUsd)} ÷ ${rates.company.payoneer_usd.toFixed(4)})</span>
+                        </div>
+                        <div class="result-row">
+                            <span class="label">🏦 我司 交行 USD</span>
+                            <span class="value">${formatNum(myBocomUsd)} USD</span>
+                            <span class="small-note">(¥${formatNum(rmbFromUsd)} ÷ ${rates.company.bocom_usd.toFixed(4)})</span>
+                        </div>
+                    </div>`;
+                }
+
+                resultsContent.innerHTML = html;
+            }
+
+            // ==================== Toast ====================
+            let toastTimer;
+
+            function showToast(msg) {
+                clearTimeout(toastTimer);
+                toast.textContent = msg;
+                toast.classList.add('show');
+                toastTimer = setTimeout(() => toast.classList.remove('show'), 2000);
+            }
+
+            // ==================== 管理员逻辑 ====================
+            function updateAdminUI() {
+                if (isAdminLoggedIn) {
+                    adminBadge.classList.add('show');
+                    adminEntryBtn.querySelector('span').textContent = '🔓';
+                } else {
+                    adminBadge.classList.remove('show');
+                    adminEntryBtn.querySelector('span').textContent = '🔒';
+                }
+            }
+
+            function openModal() {
+                modalOverlay.classList.add('active');
+                document.getElementById('usernameInput').value = '';
+                document.getElementById('passwordInput').value = '';
+                loginError.classList.remove('show');
+                if (isAdminLoggedIn) {
+                    loginSection.style.display = 'none';
+                    adminPanel.classList.add('visible');
+                } else {
+                    loginSection.style.display = 'block';
+                    adminPanel.classList.remove('visible');
+                }
+            }
+
+            function closeModal() {
+                modalOverlay.classList.remove('active');
+            }
+
+            function handleLogin() {
+                const user = document.getElementById('usernameInput').value.trim();
+                const pass = document.getElementById('passwordInput').value.trim();
+                if (user === ADMIN_USER && pass === ADMIN_PASS) {
+                    isAdminLoggedIn = true;
+                    updateAdminUI();
+                    loginSection.style.display = 'none';
+                    adminPanel.classList.add('visible');
+                    loginError.classList.remove('show');
+                    showToast('🔓 管理员验证成功');
+                } else {
+                    loginError.classList.add('show');
+                }
+            }
+
+            function handleLogout() {
+                isAdminLoggedIn = false;
+                updateAdminUI();
+                loginSection.style.display = 'block';
+                adminPanel.classList.remove('visible');
+                closeModal();
+                showToast('🔒 已退出管理模式');
+            }
+
+            function handleSaveAdminRates() {
+                if (!isAdminLoggedIn) {
+                    showToast('⚠️ 请先登录管理员');
+                    return;
+                }
+                saveRatesToStorage();
+                performCalculation();
+                showToast('💾 汇率已保存并应用');
+            }
+
+            function handleResetAdminRates() {
+                if (!isAdminLoggedIn) return;
+                setRates(DEFAULT_RATES);
+                performCalculation();
+                showToast('🔄 已恢复默认汇率（请点击保存以持久化）');
+            }
+
+            // ==================== 事件绑定 ====================
+            // 输入框实时计算
+            inputAud.addEventListener('input', performCalculation);
+            inputUsd.addEventListener('input', performCalculation);
+            inputAud.addEventListener('change', performCalculation);
+            inputUsd.addEventListener('change', performCalculation);
+
+            // 管理员入口
+            adminEntryBtn.addEventListener('click', openModal);
+            closeModalBtn.addEventListener('click', closeModal);
+            modalOverlay.addEventListener('click', function(e) {
+                if (e.target === modalOverlay) closeModal();
+            });
+
+            // 登录按钮
+            document.getElementById('loginBtn').addEventListener('click', handleLogin);
+            // 回车登录
+            document.getElementById('passwordInput').addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') handleLogin();
+            });
+            document.getElementById('usernameInput').addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    document.getElementById('passwordInput').focus();
+                }
+            });
+
+            // 管理面板按钮
+            document.getElementById('saveAdminBtn').addEventListener('click', handleSaveAdminRates);
+            document.getElementById('resetAdminBtn').addEventListener('click', handleResetAdminRates);
+            document.getElementById('logoutBtn').addEventListener('click', handleLogout);
+
+            // 汇率输入框变化时，如果已登录则实时更新计算结果
+            for (const el of Object.values(rateInputEls)) {
+                el.addEventListener('input', function() {
+                    if (isAdminLoggedIn) {
+                        performCalculation();
+                    }
+                });
+                el.addEventListener('change', function() {
+                    // 确保值为有效正数
+                    const val = parseFloat(this.value);
+                    if (isNaN(val) || val <= 0) {
+                        // 恢复默认值
+                        const defaultRates = DEFAULT_RATES;
+                        if (this === rateInputEls.paypal_usd) this.value = defaultRates.company.paypal_usd;
+                        else if (this === rateInputEls.payoneer_usd) this.value = defaultRates.company.payoneer_usd;
+                        else if (this === rateInputEls.bocom_usd) this.value = defaultRates.company.bocom_usd;
+                        else if (this === rateInputEls.payoneer_aud) this.value = defaultRates.company.payoneer_aud;
+                        else if (this === rateInputEls.bocom_aud) this.value = defaultRates.company.bocom_aud;
+                        else if (this === rateInputEls.channel_usd) this.value = defaultRates.channel.usd_to_rmb;
+                        else if (this === rateInputEls.channel_aud) this.value = defaultRates.channel.aud_to_rmb;
+                    }
+                    if (isAdminLoggedIn) performCalculation();
+                });
+            }
+
+            // ESC 关闭模态框
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape' && modalOverlay.classList.contains('active')) {
+                    closeModal();
+                }
+            });
+
+            // ==================== 初始化 ====================
+            loadStoredRates();
+            performCalculation();
+            updateAdminUI();
+
+            console.log('✅ 汇率换算工具已就绪');
+            console.log('   输入澳币或美金金额即可看到转化结果');
+            console.log('   点击右上角"汇率管理"登录后可修改汇率');
+            console.log('   管理员账户：RAYMOND / RAYMOND');
+        })();
+    </script>
+</body>
+</html>
